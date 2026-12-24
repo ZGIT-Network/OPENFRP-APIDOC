@@ -48,7 +48,6 @@
 
 **目前, OpenFrp API地址为：**
 >**<https://api.openfrp.net>**
->或者 **<https://of-dev-api.bfsea.com>**
 
 您可通过在地址后添加路径来访问API，下文仅向您提供相关API路径以供您参考。
 
@@ -60,12 +59,11 @@
 
 请求类型：``POST``
 
-请求地址：``https://access.openfrp.net/argoAccess/requestLogin``
+请求地址：``https://api.openfrp.net/argoAccess/requestLogin``
 
 **注意：请务必定义退出逻辑，超出请求阈值将全部返回429**
 
 * 此方法需要使用 curve25519 密钥，有关其生成方法，您可参考参考 [cloudflared/encrypt.go](https://github.com/cloudflare/cloudflared/blob/master/token/encrypt.go)
-* 在线密钥对生成测试：[sracc.com](https://sracc.com)
 
 请求内容：[Body] (注意，以下内容用于实例，不可实际应用)
 
@@ -82,7 +80,7 @@
 	"code":200,
 	"msg":"query ok",
 	"data":{
-		"authorization_url":"https://console.openfrp.net/usercenter?argoaccess=9a23ed00-07e6-4f11-bcfd-b0216e3bcacf",
+		"authorization_url":"https://console.openfrp.net/usercenter?argoaccess=9a23ed00-07e6-4f11-bcfd-b0216e3bcacf", # 切勿在您的应用中固定该授权URL
 		"request_uuid":"9a23ed00-07e6-4f11-bcfd-b0216e3bcacf"
 	}
 }
@@ -108,12 +106,11 @@
 
 请求类型：``GET``
 
-请求地址：``https://access.openfrp.net/argoAccess/pollLogin``
+请求地址：``https://api.openfrp.net/argoAccess/pollLogin``
 
 **注意：请务必定义退出逻辑，超出请求阈值将全部返回429**
 
 * 此方法需要使用 Curve25519 密钥，有关其方法，您可参考参考 [cloudflared/encrypt.go](https://github.com/cloudflare/cloudflared/blob/master/token/encrypt.go)
-* 在线密钥对生成测试：[sracc.com](https://sracc.com)
 
 请求内容：[Body] (注意，以下内容用于实例，不可实际应用)
 
@@ -157,107 +154,6 @@ x-request-public-key: I9E_WWIGsvz1c_FDo_awTFIMAFR7r_tvKAe90iVKJGk=
 解密完成后，您将获得 Authorization 的明文值，请将其保存。
 
 **uuid全局有效期5分钟，5分钟后任何操作都不会有效**
-
-
-
-## 2. Authorization Login 会话密钥登录
-
-**注意：这不是一个API接口，而是一种登录方式。并且我们并不推荐以此方式作为主要登录手段。**
-
->[!WARNING]
->优先推荐您使用 `Remote Login 远程安全登录` 所示方法，因为他更加安全。
-
-但是相对来说，通过此方法接入 API 更加简单、方便。
-
-在管理面板（241129_170432.5b6949a_rel 之后的构建）-个人中心中，新增 “第三方客户端安全登录” 功能。此功能可直接帮助用户获取当前登录状态下API鉴权的Authorization。
-
-通过将其存储到请求头（Header）中可以直接向服务器请求数据。从而免去复杂的登录 API 接入流程。
-
-启动时要求用户在面板上直接复制，然后粘贴到您的客户端中即可完成登录。
-
-![](105ac1a8f2b94b421f6fd2271ff24961.png)
-
-*注意：获取的 Authorization 最长有效期 30 天，请确保其能够被更改。
-
-请求任意接口时，有概率返回新值，请确保其能够自动更新。
-
-
-
-## 3. Login 拉起网页登录
-
->[!WARNING]
->优先推荐您使用 `Remote Login 远程安全登录` 所示方法，因为他更加安全。
-
-
-> [!IMPORTANT]
-> 您需要先根据以下步骤请求统一登陆请求接口（Oauth 2.0标准），即 Natayark ID ( 或亦称 Natayark OpenID )后，通过将回调得到的`code`传输给此API，方可获得正确的返回信息。
-* 此 API 可帮助您通过账号密码登录到 OpenFrp，除获取节点信息和获取公告外，均需要登录获取会话ID与API认证信息才可用。
-
-
-**现在不再提供基于账户密码的登录方式，请优先使用上述方案调用登录。**
-
-
-### (2) 通过回调地址获取请求API需要的`code`
-
-本 API 需要的前提条件：已请求统一登陆请求接口，**需要携带上一步所获取的``Cookie``**
-
-请求类型：``POST``
-
-请求地址：``https://account.naids.com/api/api/oauth2/authorize?response_type=code&redirect_uri=https://api.openfrp.net/oauth_callback&client_id=openfrp``
-
-请求内容：无  
-
-Cookie：``17a=Z29fc2************cb99b2ddc``
-
-在请求正常的情况下，您会得到以下返回值：
-
-```json
-{
-    "code": 200,
-    "msg": "query ok",
-    "data": {"code": "你看到的code", "state": ""},
-    "flag": true
-}
-
-```
-
-### (3) 通过传输`code`登录
-
-本 API 需要这些内容：回调OAuth接口得到的`code`
-
-请求类型：``POST``
-
-请求地址：``https://api.openfrp.net/oauth2/callback?code=``拼接上回调OAuth接口得到的`code`
-
-请求内容：无  
-
-在请求正常的情况下，您会得到以下返回值：
-
-```json
-{
-    "data": "0ea7223e83d0482cb76eae26b9f7a602",
-    "flag": true,
-    "msg": "登录成功！"
-}
-```
-
-> *``data`` 项为本次登录的会话ID(8小时有效期)。  ``flag`` 项为API请求状态，针对所有OpenFrp API均可用，返回值 ``true`` 则请求正常。``msg`` 项为登录后服务器的返回信息，可用于登录确认。*
-
-在收到返回的同时，您需要同时读取返回值 **``Header``** 中的 ``Authorization``内容，并将其保存为变量备用。在文档标注 *``Header``* 的条目需要在请求中的 **``Header``** 附带``Authorization``及其内容。
-
-如您获取到的Header中的``Authorization``为
-
-```text
-OPENFRPeyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIwZWE3MjIzZTgzZDA0ODJjYjc2ZWFlMjZiOWY3YTYwMiIsImV4cCI6MTY2NzgwMDUzNH0.jx3VZqUYNhtOYCauHHHb0L9gmQTLBelIsz7hN8zPdJPdpB5paPPYTG1tT7PMVWyGcoOezcyNSKWMpOPZChVuTw
-```
-
-请将其添加到您请求操作的Header中，如：
-``Authorization:OPENFRPeyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIwZWE3MjIzZTgzZDA0ODJjYjc2ZWFlMjZiOWY3YTYwMiIsImV4cCI6MTY2NzgwMDUzNH0.jx3VZqUYNhtOYCauHHHb0L9gmQTLBelIsz7hN8zPdJPdpB5paPPYTG1tT7PMVWyGcoOezcyNSKWMpOPZChVuTw``
-
-*此内容可能不时更新，需要您注意。请不要使用文档中的内容。*
-*每次请求后获得的 Authorization 与 会话ID 均有8小时有效期。*~~
-
-***
 
 ## 2. 获取用户信息API *``Header``*
 
