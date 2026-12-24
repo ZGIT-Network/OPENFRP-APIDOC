@@ -32,8 +32,7 @@
 ## 目录
 
 - [登录](#登录)
-  - [方式一：OAuth 授权码登录](#方式一oauth-授权码登录)
-  - [方式二：Access 密钥协商登录](#方式二access-密钥协商登录)
+  - [Access 密钥协商登录](#access-密钥协商登录)
 - [认证方式](#认证方式)
   - [未登录与凭证失效](#未登录与凭证失效)
   - [Authorization 的自动续期](#authorization-的自动续期)
@@ -58,58 +57,7 @@
 
 ## 登录
 
-在调用需要身份校验的接口前，必须先完成登录，取得会话 ID 与 `Authorization`。以下两种方式任选其一，登录后获得的 `Authorization` 与 会话 ID 均约 8 小时有效。
-
-### 方式一：OAuth 授权码登录
-
-整体流程：引导用户授权 → 从回调地址取得 `code` → 用 `code` 换取会话 ID 与 `Authorization`。
-
-**1：使用固定模板，引导用户打开浏览器进行授权**
-
-| 项目 | 值 |
-|------|-----|
-| 授权地址 | `https://account.naids.com/oauth2/authorize?response_type=code&redirect_uri=<url>&client_id=openfrp` |
-| 回调地址 <url> | `https://api.openfrp.net/oauth_callback` |
-
-实际生产中，`<url>` 为你的本地服务器地址(在用户电脑上创建临时 HTTP 服务)，用于接收 `oauth_callback` 返回的 `code`。回调也可能返回 `?error=access_defined`，一般是第一次授权时用户点击了取消。
-
-**2：通过传输 Code 登录**
-
-**`POST /oauth2/callback?code=<code>`**
-
-**Query 参数：**
-
-| 参数名 | 类型 | 必填 | 说明 |
-|--------|------|------|------|
-| `code` | string | 是 | 回调 OAuth 接口得到的 code |
-
-**请求体**：无。
-
-**响应示例**（`200`）：
-
-```json
-{
-  "data": "0ea7223e83d0482cb76eae26b9f7a602",
-  "flag": true,
-  "msg": "登录成功！"
-}
-```
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `data` | string | 本次登录的会话 ID（8 小时有效期） |
-| `flag` | boolean | API 请求状态，`true` 则请求正常 |
-| `msg` | string | 登录后服务器的返回信息，可用于登录确认 |
-
-在收到返回的同时，需读取响应 Header 中的 `Authorization` 内容并保存为变量备用。文档中标注 Header 的条目需要在请求 Header 中附带 `Authorization` 及其内容：
-
-```http
-Authorization: OPENFRPeyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9...
-```
-
-> 每次请求获得的 `Authorization` 与 会话 ID 均有 8 小时有效期，且可能不时更新，请勿直接使用文档中的示例值。
-
-### 方式二：Access 密钥协商登录
+### Access 密钥协商登录
 
 适用于已经登录面板的情况，可程序化完成登录的场景，通过 Curve25519 密钥协商认证身份。
 
@@ -117,7 +65,7 @@ Authorization: OPENFRPeyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9...
 
 **1. 请求登录**
 
-**`POST https://access.openfrp.net/argoAccess/requestLogin`**
+**`POST https://api.openfrp.net/argoAccess/requestLogin`**
 
 **请求体**（`application/json`）：
 
@@ -151,7 +99,7 @@ var (privateKey, publicKey) = NaCl.Curve25519XSalsa20Poly1305.KeyPair();
 
 **2. 轮询登录结果**
 
-**`GET https://access.openfrp.net/argoAccess/pollLogin?request_uuid=<request_uuid>`**
+**`GET https://api.openfrp.net/argoAccess/pollLogin?request_uuid=<request_uuid>`**
 
 **Query 参数：**
 
